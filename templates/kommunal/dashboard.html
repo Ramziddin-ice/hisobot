@@ -1,0 +1,175 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kommunal Xizmatlar — Boshqaruv Paneli</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Arial, sans-serif; background: #f0f2f5; color: #333; }
+        .header {
+            background: linear-gradient(135deg, #2F5496, #1a3a6e);
+            color: white; padding: 20px 40px;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .header h1 { font-size: 1.6rem; }
+        .header .links a {
+            color: white; text-decoration: none; margin-left: 20px;
+            padding: 8px 16px; border: 1px solid rgba(255,255,255,0.4);
+            border-radius: 6px; transition: all 0.3s;
+        }
+        .header .links a:hover { background: rgba(255,255,255,0.2); }
+        .header .links a.primary {
+            background: #27ae60; border-color: #27ae60;
+        }
+        .container { max-width: 1200px; margin: 30px auto; padding: 0 20px; }
+        .filters {
+            background: white; border-radius: 10px; padding: 20px;
+            margin-bottom: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            display: flex; align-items: center; gap: 15px;
+        }
+        .filters label { font-weight: 600; }
+        .filters select {
+            padding: 8px 15px; border: 2px solid #ddd; border-radius: 6px;
+            font-size: 1rem;
+        }
+        .filters button {
+            padding: 8px 20px; background: #2F5496; color: white;
+            border: none; border-radius: 6px; cursor: pointer; font-size: 1rem;
+        }
+        .cards {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px; margin-bottom: 25px;
+        }
+        .card {
+            background: white; border-radius: 10px; padding: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            border-left: 4px solid #2F5496;
+        }
+        .card.elektr { border-left-color: #f1c40f; }
+        .card.gaz { border-left-color: #e67e22; }
+        .card.suv { border-left-color: #3498db; }
+        .card.jami { border-left-color: #27ae60; }
+        .card h3 { color: #666; font-size: 0.9rem; margin-bottom: 8px; }
+        .card .value { font-size: 1.5rem; font-weight: 700; color: #2c3e50; }
+        table {
+            width: 100%; background: white; border-radius: 10px;
+            overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            border-collapse: collapse;
+        }
+        th {
+            background: #2F5496; color: white; padding: 12px;
+            text-align: right; font-size: 0.9rem;
+        }
+        th:first-child { text-align: left; }
+        td { padding: 10px 12px; text-align: right; border-bottom: 1px solid #eee; }
+        td:first-child { text-align: left; font-weight: 600; }
+        tr:hover { background: #f8f9fa; }
+        tr:last-child td { font-weight: 700; background: #FFF2CC; }
+        .empty { text-align: center; padding: 60px; color: #999; font-size: 1.1rem; }
+        .export-box {
+            background: white; border-radius: 10px; padding: 25px;
+            margin-top: 25px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+        .export-box h3 { margin-bottom: 15px; }
+        .btn-export {
+            display: inline-block; padding: 12px 30px;
+            background: #27ae60; color: white; text-decoration: none;
+            border-radius: 8px; font-size: 1.1rem; font-weight: 600;
+            transition: all 0.3s;
+        }
+        .btn-export:hover { background: #219a52; transform: translateY(-2px); }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🏢 Kommunal Xizmatlar Boshqaruvi</h1>
+        <div class="links">
+            <a href="{% url 'admin:index' %}">⚙️ Admin Panel</a>
+            <a href="{% url 'kommunal:export_excel' %}{% if tanlangan_yil %}?yil_from={{ tanlangan_yil }}&yil_to={{ tanlangan_yil }}{% endif %}" class="primary">📥 Excel yuklab olish</a>
+        </div>
+    </div>
+
+    <div class="container">
+        <form class="filters" method="get">
+            <label>📅 Yilni tanlang:</label>
+            <select name="yil">
+                {% for y in yillar %}
+                <option value="{{ y }}" {% if y == tanlangan_yil %}selected{% endif %}>{{ y }}</option>
+                {% endfor %}
+            </select>
+            <button type="submit">Ko'rsatish</button>
+        </form>
+
+        {% if stats %}
+        {% with last=stats|last %}
+        <div class="cards">
+            <div class="card elektr">
+                <h3>⚡ Elektr energiya</h3>
+                <div class="value">{{ last.elektr|floatformat:0 }} so'm</div>
+            </div>
+            <div class="card gaz">
+                <h3>🔥 Gaz</h3>
+                <div class="value">{{ last.gaz|floatformat:0 }} so'm</div>
+            </div>
+            <div class="card suv">
+                <h3>💧 Suv</h3>
+                <div class="value">{{ last.suv_jami|floatformat:0 }} so'm</div>
+            </div>
+            <div class="card jami">
+                <h3>📊 Jami (oxirgi oy)</h3>
+                <div class="value">{{ last.jami|floatformat:0 }} so'm</div>
+            </div>
+        </div>
+        {% endwith %}
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Oy</th>
+                    <th>⚡ Elektr (so'm)</th>
+                    <th>🔥 Gaz (so'm)</th>
+                    <th>💧 Sovuq suv (so'm)</th>
+                    <th>🌡️ Issiq suv (so'm)</th>
+                    <th>📊 Jami (so'm)</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for s in stats %}
+                <tr>
+                    <td>{{ s.oy }}</td>
+                    <td>{{ s.elektr|floatformat:0 }}</td>
+                    <td>{{ s.gaz|floatformat:0 }}</td>
+                    <td>{{ s.suv_sovuq|floatformat:0 }}</td>
+                    <td>{{ s.suv_issiq|floatformat:0 }}</td>
+                    <td>{{ s.jami|floatformat:0 }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <div class="export-box">
+            <h3>📥 Hisobotni Excel formatda yuklab olish</h3>
+            <a href="{% url 'kommunal:export_excel' %}?yil_from={{ tanlangan_yil }}&yil_to={{ tanlangan_yil }}" class="btn-export">
+                {{ tanlangan_yil }}-yil hisobotini yuklab olish
+            </a>
+            &nbsp;&nbsp;
+            <a href="{% url 'kommunal:export_excel' %}" class="btn-export" style="background:#2F5496;">
+                Barcha davrlar hisoboti
+            </a>
+        </div>
+        {% else %}
+        <div class="empty">
+            <p>📋 Hali ma'lumot kiritilmagan.</p>
+            <p style="margin-top:10px;">
+                <a href="{% url 'admin:kommunal_oylikkorsatkich_add' %}" style="color:#2F5496;">
+                    ➕ Ko'rsatkich qo'shish uchun Admin panelga o'ting
+                </a>
+            </p>
+        </div>
+        {% endif %}
+    </div>
+</body>
+</html>
